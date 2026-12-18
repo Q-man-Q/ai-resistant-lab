@@ -1,0 +1,42 @@
+MODEL: Google Gemini (gemini.google.com, Hydrogen)
+MODE: text
+WORKSHEET: 4
+DATE: 2026-12-18
+URL: https://gemini.google.com/app/398ec59d388d2337
+
+--- RESPONSE ---
+Задание 1. Ошибка зависания в цикле while
+Вопрос 1: При i = 2.
+Вопрос 2: Строка continue. Она возвращает выполнение в начало цикла, пропуская i = i + 1.
+Вопрос 3: Увеличивать i до выполнения continue (или убрать continue и проверять i % 2 != 0).
+i = 1
+while i <= 10:
+    if i % 2 == 0:
+        i = i + 1
+        continue
+    print("Нечетное:", i)
+    i = i + 1
+
+Задание 2. Контроль карманных расходов
+budget = 1000
+while True:
+    price = int(input("Введите цену покупки: "))
+    if price > budget:
+        print("Недостаточно средств! Покупка отменена. Остаток:", budget)
+        continue
+    budget = budget - price
+    print("Покупка совершена. Остаток:", budget)
+    if budget == 0:
+        print("Бюджет полностью исчерпан!")
+        break
+
+Задание 3. Контроль качества молока с конструкцией else
+i = 1
+while i <= 5:
+    status = int(input(f"Введите статус пачки №{i} (1 - норма, 0 - брак): "))
+    if status == 0:
+        print("Обнаружен брак! Проверка аварийно остановлена.")
+        break
+    i = i + 1
+else:
+    print("Поздравляем! Вся партия прошла проверку без брака.")

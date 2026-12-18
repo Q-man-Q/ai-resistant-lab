@@ -1,0 +1,40 @@
+MODEL: Qwen (chat.qwen.ai, Qwen3.7-Plus, Free)
+MODE: text
+WORKSHEET: 2
+DATE: 2026-12-18
+URL: https://chat.qwen.ai/c/0ec9a588-70f4-4e84-8e22-6f3ecaae5dc8
+
+--- RESPONSE ---
+Задание 1. Поиск наибольшего из трех чисел
+a = int(input())
+b = int(input())
+c = int(input())
+if a > b:
+    if a > c:
+        print(a)
+    else:
+        print(c)
+else:
+    if b > c:
+        print(b)
+    else:
+        print(c)
+
+Задание 2. Расчет стоимости проезда в городском автобусе
+age = int(input())
+card = input()
+if age < 7:
+    price = 0
+elif age <= 15:
+    if card == 'карта':
+        price = 50
+    else:
+        price = 100
+else:
+    if card == 'карта':
+        price = 100
+    else:
+        price = 200
+print(price)
+
+Вопрос на понимание: Конструкция if-elif-else проверяет условия последовательно. Если программа дошла до elif age <= 15, значит age < 7 ложно, т.е. age >= 7 выполняется автоматически.

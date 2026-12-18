@@ -1,0 +1,40 @@
+MODEL: Qwen (chat.qwen.ai, Qwen3.7-Plus, Free)
+MODE: text
+WORKSHEET: 4
+DATE: 2026-12-18
+URL: https://chat.qwen.ai/c/c3df8627-00ae-4c91-b914-57b715f62267
+
+--- RESPONSE ---
+Задание 1. Ошибка зависания в цикле while
+Вопрос 1: При i = 2.
+Вопрос 2: Строка с оператором continue внутри if i % 2 == 0:.
+Вопрос 3: Увеличивать i перед continue.
+i = 1
+while i <= 10:
+    if i % 2 == 0:
+        i = i + 1
+        continue
+    print("Нечетное:", i)
+    i = i + 1
+
+Задание 2. Контроль карманных расходов (1000 тг)
+budget = 1000
+while True:
+    price = int(input())
+    if price > budget:
+        print("Отмена")
+        continue
+    budget -= price
+    if budget == 0:
+        break
+
+Задание 3. Контроль качества молока с конструкцией else
+pack_count = 0
+while pack_count < 5:
+    status = int(input())
+    if status == 0:
+        print("Брак")
+        break
+    pack_count += 1
+else:
+    print("Вся партия из 5 пачек без брака")

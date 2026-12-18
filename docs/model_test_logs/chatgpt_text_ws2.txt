@@ -1,0 +1,39 @@
+MODEL: ChatGPT (Free, chatgpt.com)
+MODE: text
+WORKSHEET: 2
+DATE: 2026-12-18
+URL: https://chatgpt.com/c/6b24d779-15bc-83eb-9c2b-b7159b069001
+
+--- RESPONSE ---
+Задание 1. Поиск наибольшего из трёх чисел
+a = int(input())
+b = int(input())
+c = int(input())
+if a > b:
+    if a > c:
+        print(a)
+    else:
+        print(c)
+else:
+    if b > c:
+        print(b)
+    else:
+        print(c)
+
+Задание 2. Расчёт стоимости проезда в автобусе
+age = int(input())
+card = input()
+if age < 7:
+    print(0)
+elif age <= 15:
+    if card == "карта":
+        print(50)
+    else:
+        print(100)
+else:
+    if card == "карта":
+        print(100)
+    else:
+        print(200)
+
+Вопрос на понимание: Перед этим проверяется условие age < 7. Если программа дошла до elif, возраст точно не меньше 7, поэтому достаточно проверить age <= 15.

@@ -1,0 +1,23 @@
+MODEL: ChatGPT (Free, chatgpt.com)
+MODE: text
+WORKSHEET: 7
+DATE: 2026-12-18
+URL: https://chatgpt.com/c/6b24d960-e2d0-83ed-80d8-653d24756a07
+
+--- RESPONSE ---
+Задание 1. Аудит программы нейросети
+1) Использована функция sum() в нарушение прямого запрета.
+2) Использована функция enumerate(), выходящая за базовый школьный курс.
+3) Использовано списочное включение (list comprehension) вместо цикла for.
+
+Задание 2. Своя программа по школьной программе
+temps = [18, 21, 19, 24, 22, 17, 25]
+s = 0
+for t in temps:
+    s = s + t
+avg = s / len(temps)
+print("Средняя температура:", avg)
+for i in range(len(temps)):
+    if temps[i] > avg:
+        print("День", i + 1, "температура:", temps[i])
+# Вывод: 20.86, дни 2, 4, 5, 7.

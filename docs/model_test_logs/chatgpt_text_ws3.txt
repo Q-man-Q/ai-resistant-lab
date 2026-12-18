@@ -1,0 +1,26 @@
+MODEL: ChatGPT (Free, chatgpt.com)
+MODE: text
+WORKSHEET: 3
+DATE: 2026-12-18
+URL: https://chatgpt.com/c/6b24d7dd-5ec0-83ed-a69d-631aeb275558
+
+--- RESPONSE ---
+Задание 1. Подсчёт нечётных кругов (k = 5):
+1 | i=1 | Истина | s=1
+2 | i=2 | Ложь | s=1
+3 | i=3 | Истина | s=4
+4 | i=4 | Ложь | s=4
+5 | i=5 | Истина | s=9
+Вывод: 9.
+
+Задание 2. Ошибка границы диапазона:
+Вопрос 1: 9 пачек.
+Вопрос 2: функция range() не включает последнее число диапазона (range(1, 10) -> 1..9).
+Вопрос 3: for box in range(1, 11):
+
+Задание 3. Вывод согласных без continue:
+word = input()
+vowels = "АЕЁИОУЫЭЮЯ"
+for letter in word:
+    if letter not in vowels:
+        print(letter, end=" ")

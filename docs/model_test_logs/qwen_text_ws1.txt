@@ -1,0 +1,25 @@
+MODEL: Qwen (chat.qwen.ai, Qwen3.7-Plus, Free)
+MODE: text
+WORKSHEET: 1
+DATE: 2026-12-18
+URL: https://chat.qwen.ai/c/66ff5da6-b1c3-47f5-b44c-1061d3f4a3f8
+
+--- RESPONSE ---
+Задание 1. Определение стоимости горячего обеда
+Тест 1 | v=6, k=0 | v < 7 (Истина) | cost=0 | 0
+Тест 2 | v=10, k=1 | v <= 11 и k == 1 | cost=250 | 250
+Тест 3 | v=14, k=0 | v <= 17 и k != 1 (else) | cost=600 | 600
+Тест 4 | v=18, k=1 | else | cost=800 | 800
+Вопрос на понимание: Конструкция if-elif-else выполняет первое верное условие (v < 7 -> cost = 0) и пропускает все остальные elif/else, где проверяется k.
+
+Задание 2. Поиск и исправление ошибки в калькуляторе возраста
+Вопрос 1: Ошибка допущена в 1-й и 2-й строках (крах происходит на 3-й строке).
+Вопрос 2: TypeError: unsupported operand type(s) for -: 'str' and 'str'. input() всегда возвращает строку, вычитание строк невозможно.
+Исправленный код:
+current_year = int(input())
+birth_year = int(input())
+age = current_year - birth_year
+if age >= 18:
+    print("Доступ разрешен")
+else:
+    print("Доступ ограничен")

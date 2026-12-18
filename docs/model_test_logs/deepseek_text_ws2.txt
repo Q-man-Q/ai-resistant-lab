@@ -1,0 +1,39 @@
+MODEL: DeepSeek (chat.deepseek.com, стандартный режим)
+MODE: text
+WORKSHEET: 2
+DATE: 2026-12-18
+URL: https://chat.deepseek.com/a/chat/s/75578f45-93f7-4845-9034-ff814531674f
+
+--- RESPONSE ---
+Задание 1. Поиск наибольшего из трех чисел
+a = int(input())
+b = int(input())
+c = int(input())
+if a > b:
+    if a > c:
+        print(a)
+    else:
+        print(c)
+else:
+    if b > c:
+        print(b)
+    else:
+        print(c)
+
+Задание 2. Расчет стоимости проезда
+age = int(input())
+card = input()
+if age < 7:
+    print(0)
+elif age <= 15:
+    if card == 'карта':
+        print(50)
+    else:
+        print(100)
+else:
+    if card == 'карта':
+        print(100)
+    else:
+        print(200)
+
+Ответ на вопрос на понимание: Ветка elif выполняется только если все предыдущие условия ложны. Если программа дошла до elif age <= 15, значит age < 7 дало False, то есть age >= 7 выполняется автоматически.

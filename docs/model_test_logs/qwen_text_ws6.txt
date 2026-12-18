@@ -1,0 +1,30 @@
+MODEL: Qwen (chat.qwen.ai, Qwen3.7-Plus, Free)
+MODE: text
+WORKSHEET: 6
+DATE: 2026-12-18
+URL: https://chat.qwen.ai/c/3e9e9ce2-e8f0-4f11-b1f2-bd79e95a2f6d
+
+--- RESPONSE ---
+Задание 1. Обработка оценок журнала BilimClass (без sum):
+grades = [10, 8, 9, 3, 7, 10, 2, 8]
+excellent_count = 0
+for grade in grades:
+    if grade >= 9:
+        excellent_count += 1
+total_score = 0
+for grade in grades:
+    total_score += grade
+average_score = total_score / len(grades)
+at_risk_students = []
+for grade in grades:
+    if grade < 4:
+        at_risk_students.append(grade)
+# Результат: 3, 7.125, [3, 2]
+
+Задание 2. Один проход пузырьковой сортировки (a = [7, 2, 8, 1, 5]):
+0 | 7 и 2 | Да | Обмен | [2, 7, 8, 1, 5]
+1 | 7 и 8 | Нет | Нет | [2, 7, 8, 1, 5]
+2 | 8 и 1 | Да | Обмен | [2, 7, 1, 8, 5]
+3 | 8 и 5 | Да | Обмен | [2, 7, 1, 5, 8]
+Итог: [2, 7, 1, 5, 8].
+Вопрос на понимание: При сравнении соседних пар больший сдвигается вправо, поэтому наибольший элемент (8) меняется с каждым правым соседом и доходит до последней ячейки списка.
