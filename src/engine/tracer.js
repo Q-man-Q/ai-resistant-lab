@@ -27,11 +27,60 @@ export class Tracer {
     for (const [name, val] of currentScope.entries()) {
       memory[name] = {
         value: this.formatValue(val),
-        rawValue: val,
+        rawValue: Array.isArray(val) ? structuredClone(val) : val,
         type: this.getTypeName(val)
       };
     }
     return memory;
+  }
+
+  pyBool(val) {
+    if (Array.isArray(val)) return val.length > 0;
+    return Boolean(val);
+  }
+
+  isNumeric(val) {
+    return typeof val === 'number' || typeof val === 'boolean';
+  }
+
+  requireNumeric(left, right, op) {
+    if (!this.isNumeric(left) || !this.isNumeric(right)) {
+      throw new Error(
+        `TypeError: оператор '${op}' нельзя применить к типам ${this.getTypeName(left)} и ${this.getTypeName(right)}!`
+      );
+    }
+  }
+
+  comparePair(op, left, right) {
+    switch (op) {
+      case '==': return left === right;
+      case '!=': return left !== right;
+      case 'is': return left === right;
+      case '<':
+      case '<=':
+      case '>':
+      case '>=': {
+        const bothNum = this.isNumeric(left) && this.isNumeric(right);
+        const bothStr = typeof left === 'string' && typeof right === 'string';
+        if (!bothNum && !bothStr) {
+          throw new Error(
+            `TypeError: нельзя сравнить (${op}) типы ${this.getTypeName(left)} и ${this.getTypeName(right)}!`
+          );
+        }
+        if (op === '<') return left < right;
+        if (op === '<=') return left <= right;
+        if (op === '>') return left > right;
+        return left >= right;
+      }
+      case 'in':
+        if (Array.isArray(right)) return right.includes(left);
+        if (typeof right === 'string' && typeof left === 'string') return right.includes(left);
+        throw new Error(`TypeError: оператор 'in' не применим к типам ${this.getTypeName(left)} и ${this.getTypeName(right)}!`);
+      case 'not in':
+        return !this.comparePair('in', left, right);
+      default:
+        return false;
+    }
   }
 
   formatValue(val) {
@@ -251,13 +300,19 @@ export class Tracer {
       const arr = this.evaluateExpression(stmt.target.value);
       const idx = this.evaluateExpression(stmt.target.index);
       if (Array.isArray(arr)) {
-        arr[idx] = val;
+        const actualIdx = idx < 0 ? arr.length + idx : idx;
+        if (!Number.isInteger(actualIdx) || actualIdx < 0 || actualIdx >= arr.length) {
+          throw new Error(`Индекс ${idx} выходит за границы (длина: ${arr.length})!`);
+        }
+        arr[actualIdx] = val;
         this.addStep({
           node: stmt.target,
           action: 'ASSIGN_SUBSCRIPT',
           message: `Обновляем элемент списка по индексу [${idx}] на значение ${this.formatValue(val)}.`,
           pose: 'carry'
         });
+      } else {
+        throw new Error(`TypeError: нельзя изменить элемент по индексу у типа ${this.getTypeName(arr)}!`);
       }
     }
   }
@@ -304,7 +359,7 @@ export class Tracer {
     });
 
     const testVal = this.evaluateExpression(stmt.test);
-    const isTrue = Boolean(testVal);
+    const isTrue = this.pyBool(testVal);
 
     this.addStep({
       node: stmt.test,
@@ -331,7 +386,7 @@ export class Tracer {
         });
 
         const elifVal = this.evaluateExpression(elif.test);
-        const elifTrue = Boolean(elifVal);
+        const elifTrue = this.pyBool(elifVal);
 
         this.addStep({
           node: elif.test,
@@ -363,6 +418,7 @@ export class Tracer {
 
   executeWhile(stmt) {
     let iteration = 0;
+    let brokeOut = false;
     while (this.stepCount < this.maxSteps) {
       iteration++;
       this.addStep({
@@ -373,7 +429,7 @@ export class Tracer {
       });
 
       const testVal = this.evaluateExpression(stmt.test);
-      const isTrue = Boolean(testVal);
+      const isTrue = this.pyBool(testVal);
 
       this.addStep({
         node: stmt.test,
@@ -390,10 +446,23 @@ export class Tracer {
       try {
         this.executeBlock(stmt.body);
       } catch (err) {
-        if (err.isBreak) break;
+        if (err.isBreak) {
+          brokeOut = true;
+          break;
+        }
         if (err.isContinue) continue;
         throw err;
       }
+    }
+
+    if (!brokeOut && !this.terminated && stmt.orelse && stmt.orelse.length > 0) {
+      this.addStep({
+        node: stmt,
+        action: 'LOOP_ELSE',
+        message: 'Цикл while завершился без break — выполняем блок else!',
+        pose: 'walk'
+      });
+      this.executeBlock(stmt.orelse);
     }
   }
 
@@ -417,6 +486,7 @@ export class Tracer {
     });
 
     const targetVar = stmt.target.id;
+    let brokeOut = false;
     for (let i = 0; i < items.length; i++) {
       if (this.stepCount >= this.maxSteps) break;
       const currentItem = items[i];
@@ -434,10 +504,23 @@ export class Tracer {
       try {
         this.executeBlock(stmt.body);
       } catch (err) {
-        if (err.isBreak) break;
+        if (err.isBreak) {
+          brokeOut = true;
+          break;
+        }
         if (err.isContinue) continue;
         throw err;
       }
+    }
+
+    if (!brokeOut && !this.terminated && stmt.orelse && stmt.orelse.length > 0) {
+      this.addStep({
+        node: stmt,
+        action: 'LOOP_ELSE',
+        message: 'Цикл for завершился без break — выполняем блок else!',
+        pose: 'walk'
+      });
+      this.executeBlock(stmt.orelse);
     }
 
     this.addStep({
@@ -482,14 +565,25 @@ export class Tracer {
 
     switch (expr.type) {
       case 'Literal': {
+        let outVal = expr.value;
+        if (expr.isFString && typeof outVal === 'string') {
+          outVal = outVal.replace(/\{([^{}]+)\}/g, (_, inner) => {
+            const subAst = parse(tokenize(inner.trim()));
+            if (!subAst.body.length || subAst.body[0].type !== 'ExprStmt') {
+              throw new Error(`Ошибка в f-строке: некорректное выражение '${inner}'`);
+            }
+            const evaluated = this.evaluateExpression(subAst.body[0].value);
+            return typeof evaluated === 'string' ? evaluated : this.formatValue(evaluated);
+          });
+        }
         this.addStep({
           node: expr,
           action: 'EVAL_LITERAL',
-          message: `Константа: значение ${this.formatValue(expr.value)} (тип ${expr.valueType}).`,
+          message: `Константа: значение ${this.formatValue(outVal)} (тип ${expr.valueType}).`,
           pose: 'point',
-          evalBadge: { text: this.formatValue(expr.value), val: expr.value }
+          evalBadge: { text: this.formatValue(outVal), val: outVal }
         });
-        return expr.value;
+        return outVal;
       }
 
       case 'Name': {
@@ -568,7 +662,17 @@ export class Tracer {
 
         switch (expr.op) {
           case '+':
-            res = left + right;
+            if (this.isNumeric(left) && this.isNumeric(right)) {
+              res = Number(left) + Number(right);
+            } else if (typeof left === 'string' && typeof right === 'string') {
+              res = left + right;
+            } else if (Array.isArray(left) && Array.isArray(right)) {
+              res = [...left, ...right];
+            } else {
+              throw new Error(
+                `TypeError: нельзя сложить типы ${this.getTypeName(left)} и ${this.getTypeName(right)}!`
+              );
+            }
             this.addStep({
               node: expr,
               action: 'BIN_OP',
@@ -578,7 +682,8 @@ export class Tracer {
             });
             break;
           case '-':
-            res = left - right;
+            this.requireNumeric(left, right, '-');
+            res = Number(left) - Number(right);
             this.addStep({
               node: expr,
               action: 'BIN_OP',
@@ -588,12 +693,19 @@ export class Tracer {
             });
             break;
           case '*':
-            if (typeof left === 'string' && typeof right === 'number') {
-              res = left.repeat(Math.max(0, right));
-            } else if (typeof right === 'string' && typeof left === 'number') {
-              res = right.repeat(Math.max(0, left));
+            if (typeof left === 'string' && this.isNumeric(right) && Number.isInteger(Number(right))) {
+              res = left.repeat(Math.max(0, Number(right)));
+            } else if (typeof right === 'string' && this.isNumeric(left) && Number.isInteger(Number(left))) {
+              res = right.repeat(Math.max(0, Number(left)));
+            } else if (Array.isArray(left) && this.isNumeric(right) && Number.isInteger(Number(right))) {
+              res = [];
+              for (let k = 0; k < Math.max(0, Number(right)); k++) res.push(...left);
+            } else if (this.isNumeric(left) && this.isNumeric(right)) {
+              res = Number(left) * Number(right);
             } else {
-              res = left * right;
+              throw new Error(
+                `TypeError: оператор '*' нельзя применить к типам ${this.getTypeName(left)} и ${this.getTypeName(right)}!`
+              );
             }
             this.addStep({
               node: expr,
@@ -604,8 +716,9 @@ export class Tracer {
             });
             break;
           case '/':
-            if (right === 0) throw new Error('Деление на ноль! (ZeroDivisionError)');
-            res = left / right;
+            this.requireNumeric(left, right, '/');
+            if (Number(right) === 0) throw new Error('Деление на ноль! (ZeroDivisionError)');
+            res = Number(left) / Number(right);
             this.addStep({
               node: expr,
               action: 'BIN_OP',
@@ -615,8 +728,9 @@ export class Tracer {
             });
             break;
           case '//':
-            if (right === 0) throw new Error('Деление на ноль! (ZeroDivisionError)');
-            res = Math.floor(left / right);
+            this.requireNumeric(left, right, '//');
+            if (Number(right) === 0) throw new Error('Деление на ноль! (ZeroDivisionError)');
+            res = Math.floor(Number(left) / Number(right));
             this.addStep({
               node: expr,
               action: 'BIN_OP',
@@ -626,8 +740,9 @@ export class Tracer {
             });
             break;
           case '%':
-            if (right === 0) throw new Error('Остаток от деления на ноль!');
-            res = left % right;
+            this.requireNumeric(left, right, '%');
+            if (Number(right) === 0) throw new Error('Остаток от деления на ноль! (ZeroDivisionError)');
+            res = ((Number(left) % Number(right)) + Number(right)) % Number(right);
             this.addStep({
               node: expr,
               action: 'BIN_OP',
@@ -637,7 +752,8 @@ export class Tracer {
             });
             break;
           case '**':
-            res = Math.pow(left, right);
+            this.requireNumeric(left, right, '**');
+            res = Math.pow(Number(left), Number(right));
             this.addStep({
               node: expr,
               action: 'BIN_OP',
@@ -647,7 +763,7 @@ export class Tracer {
             });
             break;
           default:
-            res = left + right;
+            throw new Error(`Оператор '${expr.op}' не поддерживается в учебном подмножестве Python.`);
         }
         return res;
       }
@@ -655,21 +771,7 @@ export class Tracer {
       case 'Compare': {
         const left = this.evaluateExpression(expr.left);
         const right = this.evaluateExpression(expr.right);
-        let res = false;
-
-        switch (expr.op) {
-          case '==': res = left === right; break;
-          case '!=': res = left !== right; break;
-          case '<': res = left < right; break;
-          case '<=': res = left <= right; break;
-          case '>': res = left > right; break;
-          case '>=': res = left >= right; break;
-          case 'in':
-            res = Array.isArray(right) ? right.includes(left) : String(right).includes(String(left));
-            break;
-          default:
-            res = false;
-        }
+        const res = this.comparePair(expr.op, left, right);
 
         const msgRes = res ? 'Истина (True) ✅' : 'Ложь (False) ❌';
         this.addStep({
@@ -678,6 +780,28 @@ export class Tracer {
           message: `Сравниваем: ${this.formatValue(left)} ${expr.op} ${this.formatValue(right)}? Результат: ${msgRes}.`,
           pose: res ? 'celebrate' : 'think',
           evalBadge: { text: `${this.formatValue(left)} ${expr.op} ${this.formatValue(right)} -> ${res ? 'True' : 'False'}`, val: res }
+        });
+        return res;
+      }
+
+      case 'CompareChain': {
+        let prev = this.evaluateExpression(expr.left);
+        let res = true;
+        for (let i = 0; i < expr.ops.length; i++) {
+          const nextVal = this.evaluateExpression(expr.comparators[i]);
+          if (!this.comparePair(expr.ops[i], prev, nextVal)) {
+            res = false;
+            break;
+          }
+          prev = nextVal;
+        }
+        const msgRes = res ? 'Истина (True) ✅' : 'Ложь (False) ❌';
+        this.addStep({
+          node: expr,
+          action: 'COMPARE',
+          message: `Цепочка сравнений: результат ${msgRes}.`,
+          pose: res ? 'celebrate' : 'think',
+          evalBadge: { text: res ? 'True' : 'False', val: res }
         });
         return res;
       }
@@ -758,7 +882,7 @@ export class Tracer {
       argValues.push(this.evaluateExpression(arg));
     }
 
-    if (isMethod && targetObj) {
+    if (isMethod) {
       if (Array.isArray(targetObj)) {
         if (funcName === 'append') {
           const item = argValues[0];
@@ -772,16 +896,22 @@ export class Tracer {
           return null;
         }
         if (funcName === 'pop') {
-          const popped = targetObj.pop();
+          const popped = argValues.length > 0 ? targetObj.splice(argValues[0], 1)[0] : targetObj.pop();
           this.addStep({
             node: expr,
             action: 'LIST_POP',
-            message: `Метод .pop(): извлекли последний элемент ${this.formatValue(popped)} из списка!`,
+            message: `Метод .pop(): извлекли элемент ${this.formatValue(popped)} из списка!`,
             pose: 'point'
           });
           return popped;
         }
       }
+      if (typeof targetObj === 'string') {
+        if (funcName === 'upper') return targetObj.toUpperCase();
+        if (funcName === 'lower') return targetObj.toLowerCase();
+        if (funcName === 'strip') return targetObj.trim();
+      }
+      throw new Error(`Метод '.${funcName}()' для типа ${this.getTypeName(targetObj)} не поддерживается в учебном подмножестве Python.`);
     }
 
     if (funcName === 'print') {
@@ -947,7 +1077,7 @@ export class Tracer {
       return returnValue;
     }
 
-    throw new Error(`Функция '${funcName}' не найдена!`);
+    throw new Error(`Функция '${funcName}' не поддерживается в учебном подмножестве Python!`);
   }
 }
 

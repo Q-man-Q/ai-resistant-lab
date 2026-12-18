@@ -94,6 +94,11 @@ export class Parser {
         this.consumeStmtEnd();
         return { type: 'Continue', line: tok.line, col: tok.col, endLine: tok.endLine, endCol: tok.endCol };
       }
+      if (['import', 'from', 'as', 'try', 'except', 'finally', 'class'].includes(tok.value)) {
+        throw new Error(
+          `Конструкция '${tok.value}' (строка ${tok.line}) не поддерживается в учебном подмножестве Python.`
+        );
+      }
     }
 
     // Присваивание или выражение
@@ -176,13 +181,21 @@ export class Parser {
     const test = this.parseExpression();
     const body = this.parseBlock();
 
-    const endLine = body.length ? body[body.length - 1].endLine : whileTok.endLine;
-    const endCol = body.length ? body[body.length - 1].endCol : whileTok.endCol;
+    let orelse = null;
+    if (this.peek().type === TokenType.KEYWORD && this.peek().value === 'else') {
+      this.next();
+      orelse = this.parseBlock();
+    }
+
+    const lastBody = orelse && orelse.length ? orelse : body;
+    const endLine = lastBody.length ? lastBody[lastBody.length - 1].endLine : whileTok.endLine;
+    const endCol = lastBody.length ? lastBody[lastBody.length - 1].endCol : whileTok.endCol;
 
     return {
       type: 'While',
       test,
       body,
+      orelse,
       line: whileTok.line,
       col: whileTok.col,
       endLine,
@@ -206,14 +219,22 @@ export class Parser {
     const iter = this.parseExpression();
     const body = this.parseBlock();
 
-    const endLine = body.length ? body[body.length - 1].endLine : forTok.endLine;
-    const endCol = body.length ? body[body.length - 1].endCol : forTok.endCol;
+    let orelse = null;
+    if (this.peek().type === TokenType.KEYWORD && this.peek().value === 'else') {
+      this.next();
+      orelse = this.parseBlock();
+    }
+
+    const lastBody = orelse && orelse.length ? orelse : body;
+    const endLine = lastBody.length ? lastBody[lastBody.length - 1].endLine : forTok.endLine;
+    const endCol = lastBody.length ? lastBody[lastBody.length - 1].endCol : forTok.endCol;
 
     return {
       type: 'For',
       target,
       iter,
       body,
+      orelse,
       line: forTok.line,
       col: forTok.col,
       endLine,
@@ -393,16 +414,41 @@ export class Parser {
 
   parseComparison() {
     let left = this.parseAddition();
-    const compOps = ['==', '!=', '<', '<=', '>', '>=', 'in'];
-    while (
-      (this.peek().type === TokenType.OPERATOR && compOps.includes(this.peek().value)) ||
-      (this.peek().type === TokenType.KEYWORD && (this.peek().value === 'in' || this.peek().value === 'is'))
-    ) {
-      const opTok = this.next();
-      const right = this.parseAddition();
-      left = {
+    const compOps = ['==', '!=', '<', '<=', '>', '>='];
+    const ops = [];
+    const comparators = [];
+
+    while (true) {
+      const tok = this.peek();
+      if (tok.type === TokenType.OPERATOR && compOps.includes(tok.value)) {
+        this.next();
+        ops.push(tok.value);
+        comparators.push(this.parseAddition());
+      } else if (tok.type === TokenType.KEYWORD && (tok.value === 'in' || tok.value === 'is')) {
+        this.next();
+        ops.push(tok.value);
+        comparators.push(this.parseAddition());
+      } else if (
+        tok.type === TokenType.KEYWORD &&
+        tok.value === 'not' &&
+        this.lookahead(1).type === TokenType.KEYWORD &&
+        this.lookahead(1).value === 'in'
+      ) {
+        this.next();
+        this.next();
+        ops.push('not in');
+        comparators.push(this.parseAddition());
+      } else {
+        break;
+      }
+    }
+
+    if (ops.length === 0) return left;
+    if (ops.length === 1) {
+      const right = comparators[0];
+      return {
         type: 'Compare',
-        op: opTok.value,
+        op: ops[0],
         left,
         right,
         line: left.line,
@@ -411,7 +457,18 @@ export class Parser {
         endCol: right.endCol
       };
     }
-    return left;
+
+    const last = comparators[comparators.length - 1];
+    return {
+      type: 'CompareChain',
+      left,
+      ops,
+      comparators,
+      line: left.line,
+      col: left.col,
+      endLine: last.endLine,
+      endCol: last.endCol
+    };
   }
 
   parseAddition() {
@@ -590,6 +647,11 @@ export class Parser {
               break;
             }
             continue;
+          }
+          if (this.peek().type === TokenType.KEYWORD && this.peek().value === 'for') {
+            throw new Error(
+              `Генераторы списков (строка ${this.peek().line}) не поддерживаются в учебном подмножестве Python.`
+            );
           }
           this.expect(TokenType.DELIMITER, ']');
           break;

@@ -5,7 +5,7 @@ export const WORKSHEETS = [
     "sheetNumber": 1,
     "title": "Разветвляющиеся алгоритмы и типы данных на языке Python",
     "topic": "Программирование ветвящихся алгоритмов на языке Python",
-    "learningObjectives": "7.3.2.1, 7.3.3.1",
+    "learningObjectives": "7.3.2.1 (повторение 6.3.3.1)",
     "tasks": [
       {
         "id": "1-1",
@@ -69,7 +69,7 @@ export const WORKSHEETS = [
         "taskNumber": 2,
         "type": "debug",
         "title": "Задание 2. Поиск и исправление ошибки в калькуляторе возраста",
-        "model": "Направленная отладка (дебаггинг)",
+        "model": "Направленная отладка",
         "description": "Программа Армана должна проверять совершеннолетие при 18 годах, но вылетает с ошибкой при запуске. Найдите причину ошибки и исправьте код.",
         "buggyCode": "current_year = input()\nbirth_year = input()\nage = current_year - birth_year\nif age >= 18:\n    print(\"Доступ разрешен\")\nelse:\n    print(\"Доступ ограничен\")",
         "questions": [
@@ -143,7 +143,7 @@ export const WORKSHEETS = [
     "sheetNumber": 2,
     "title": "Сложные условия, вложенные ветвления и проверка данных",
     "topic": "Вложенные условия и логические выражения в Python",
-    "learningObjectives": "7.3.2.1, 7.3.3.1",
+    "learningObjectives": "7.3.3.2, 7.3.3.3",
     "tasks": [
       {
         "id": "2-1",
@@ -287,7 +287,7 @@ export const WORKSHEETS = [
     "sheetNumber": 3,
     "title": "Программирование циклов со счетчиком for в Python",
     "topic": "Цикл со счетчиком for и функция range",
-    "learningObjectives": "8.3.3.1, 8.3.3.2",
+    "learningObjectives": "8.3.3.2, 8.3.2.1",
     "tasks": [
       {
         "id": "3-1",
@@ -424,7 +424,7 @@ export const WORKSHEETS = [
     "sheetNumber": 4,
     "title": "Циклы с условием while и управление итерациями",
     "topic": "Программирование циклов с условием while, операторы break и continue",
-    "learningObjectives": "8.3.3.1, 8.3.3.2",
+    "learningObjectives": "8.3.3.1, 8.3.3.3, 8.3.2.1",
     "tasks": [
       {
         "id": "4-1",
@@ -522,7 +522,7 @@ export const WORKSHEETS = [
     "sheetNumber": 5,
     "title": "Одномерные массивы: поиск элементов и экстремумов",
     "topic": "Одномерные массивы, алгоритмы поиска максимума и минимума",
-    "learningObjectives": "9.3.3.1, 9.3.3.2",
+    "learningObjectives": "9.3.3.1",
     "tasks": [
       {
         "id": "5-1",
@@ -662,7 +662,7 @@ export const WORKSHEETS = [
     "sheetNumber": 6,
     "title": "Обработка списков и алгоритмы сортировки",
     "topic": "Обработка массивов данных и алгоритмы сортировки в Python",
-    "learningObjectives": "9.3.3.1, 9.3.3.2",
+    "learningObjectives": "9.3.3.1, 9.3.2.1",
     "tasks": [
       {
         "id": "6-1",
@@ -766,7 +766,7 @@ export const WORKSHEETS = [
     "sheetNumber": 7,
     "title": "Решение задач на списки с помощью искусственного интеллекта",
     "topic": "Обработка списков в Python и критическое использование нейросетей",
-    "learningObjectives": "9.3.3.1, 9.3.3.2",
+    "learningObjectives": "9.3.3.1",
     "tasks": [
       {
         "id": "7-1",
